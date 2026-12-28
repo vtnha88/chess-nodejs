@@ -1,78 +1,78 @@
-import { useLayoutEffect, useRef } from 'react'
-import type { Chess, Move, Square } from 'chess.js'
+import { promotionChoices, type Promotion } from '../../common/chess'
+import { useMoveAnimation } from '../../hooks/useMoveAnimation'
+import { SQUARES, type Chess, type Move, type Piece as ChessPiece, type Square } from 'chess.js'
 import { Piece } from './Piece'
 import { SculptedPiece } from './SculptedPiece'
 import './board.css'
 
 const names = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', k: 'king', q: 'queen' }
-const promotionChoices = ['q', 'r', 'b', 'n'] as const
+const flippedSquares = [...SQUARES].reverse()
+
+/** Describe occupied squares for screen readers and use the coordinate alone for empty ones. */
+function getSquareLabel(square: Square, piece?: ChessPiece) {
+    if (!piece) return square
+    const color = piece.color === 'w' ? 'white' : 'black'
+    return `${square} ${color} ${names[piece.type]}`
+}
 
 type ChessBoardProps = {
     game: Chess
+    history: readonly Move[]
     angled: boolean
     flipped: boolean
     selected: Square | null
     promotion: Square | null
     targets: Move[]
     disabled: boolean
-    onPlay: (square: Square, choice?: typeof promotionChoices[number]) => void
+    onPlay: (square: Square, choice?: Promotion) => void
     onCancelPromotion: () => void
 }
 
 /** Display the board from either side and pass square clicks and promotion choices to the game. */
 export function ChessBoard({
-    game, angled, flipped, selected, promotion, targets, disabled, onPlay, onCancelPromotion,
+    game, history, angled, flipped, selected, promotion, targets, disabled, onPlay, onCancelPromotion,
 }: ChessBoardProps) {
-    const history = game.history({ verbose: true })
+    const board = useMoveAnimation(history, angled, flipped)
     const last = history.at(-1)
-    const previousPly = useRef(history.length)
-    const board = useRef<HTMLDivElement>(null)
-    const squares = game.board().flat()
-    if (flipped) squares.reverse()
+    const squares = flipped ? flippedSquares : SQUARES
+    const legalTargets = new Set(targets.map(move => move.to))
+    const checkedColor = game.inCheck() ? game.turn() : null
 
-    // Animate in board coordinates so the perspective also applies to the travel path.
-    useLayoutEffect(() => {
-        const forward = history.length === previousPly.current + 1
-        previousPly.current = history.length
-        if (!angled || !forward || !last || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-
-        function slide(from: string, to: string) {
-            const piece = board.current?.querySelector(`[data-square="${to}"] .board-piece`)
-            const direction = flipped ? -100 : 100
-            const horizontal = (from.charCodeAt(0) - to.charCodeAt(0)) * direction
-            const vertical = (Number(to[1]) - Number(from[1])) * direction
-            piece?.animate([
-                { translate: `${horizontal}% ${vertical}%` },
-                { translate: '0% 0%' },
-            ], { duration: 260, easing: 'cubic-bezier(.2,.75,.3,1)' })
+    /** Check takes priority over selection, then the last move and the normal board colors. */
+    function getBackground(square: Square, piece: ChessPiece | undefined, light: boolean) {
+        if (piece?.type === 'k' && piece.color === checkedColor) return 'bg-red-400'
+        if (square === selected) return 'bg-[#e8d47a]'
+        if (square === last?.from || square === last?.to) {
+            return light ? 'bg-[#e4ed9e]' : 'bg-[#b7d477]'
         }
+        return light ? 'bg-[#e9eddc]' : 'bg-[#709e87]'
+    }
 
-        slide(last.from, last.to)
-        if (last.isKingsideCastle()) slide(`h${last.from[1]}`, `f${last.from[1]}`)
-        if (last.isQueensideCastle()) slide(`a${last.from[1]}`, `d${last.from[1]}`)
-    }, [angled, flipped, history.length, last])
+    /** Use the board coordinate for game state and the screen index only for edge labels. */
+    function renderSquare(square: Square, index: number) {
+        const piece = game.get(square)
+        const light = game.squareColor(square) === 'light'
+        const background = getBackground(square, piece, light)
+        const [file, rank] = square
 
-    /** Map a screen position to its chess coordinate and highlight selections, legal targets, and the last move. */
-    function renderSquare(piece: typeof squares[number], index: number) {
-        const position = flipped ? 63 - index : index
-        const file = 'abcdefgh'[position % 8]
-        const rank = 8 - Math.floor(position / 8)
-        const square = `${file}${rank}` as Square
-        const light = (position + Math.floor(position / 8)) % 2 === 0
-        const marked = square === last?.from || square === last?.to
-        const legal = targets.some(move => move.to === square)
-        const checked = piece?.type === 'k' && piece.color === game.turn() && game.inCheck()
-        const background = checked ? 'bg-red-400' : selected === square ? 'bg-[#e8d47a]' : marked ? light ? 'bg-[#e4ed9e]' : 'bg-[#b7d477]' : light ? 'bg-[#e9eddc]' : 'bg-[#709e87]'
         return (
-            <button key={square} data-square={square} aria-pressed={selected === square} disabled={disabled || !!promotion} onClick={() => onPlay(square)}
-                aria-label={`${square}${piece ? ` ${piece.color === 'w' ? 'white' : 'black'} ${names[piece.type]}` : ''}`}
+            <button
+                key={square}
+                data-square={square}
+                aria-pressed={selected === square}
+                aria-label={getSquareLabel(square, piece)}
+                disabled={disabled || !!promotion}
+                onClick={() => onPlay(square)}
                 className={`relative grid place-items-center text-[clamp(9px,1vw,13px)] font-bold enabled:hover:brightness-95 focus-visible:-outline-offset-3 disabled:cursor-default ${background} ${light ? 'text-[#467862]' : 'text-white'}`}>
                 {/* Keep rank and file labels on the left and bottom edges in either orientation. */}
                 {index % 8 === 0 && <span className="absolute top-0 left-1">{rank}</span>}
                 {index >= 56 && <span className="absolute right-1 bottom-0">{file}</span>}
-                {piece && (angled ? <span className="board-piece"><SculptedPiece {...piece} /></span> : <Piece {...piece} />)}
+                {piece && angled && <span className="board-piece"><SculptedPiece {...piece} /></span>}
+                {piece && !angled && <Piece {...piece} />}
                 {/* Mark empty destinations with a dot and occupied destinations with a ring. */}
-                {legal && <span className={`absolute aspect-square rounded-full ${piece ? 'w-full border-5 border-black/25' : 'w-[28%] bg-black/25'}`} />}
+                {legalTargets.has(square) && (
+                    <span className={`absolute aspect-square rounded-full ${piece ? 'w-full border-5 border-black/25' : 'w-[28%] bg-black/25'}`} />
+                )}
             </button>
         )
     }

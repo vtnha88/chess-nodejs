@@ -2,6 +2,7 @@ import AuthForm from './AuthForm'
 import { Feedback } from './AuthForm/Feedback'
 import { register } from "../services/authService";
 import { useState } from 'react';
+import { readCredentials } from '../common/auth'
 
 /** Submit registration details and show account creation feedback. */
 export default function Register({ onLogin }: { onLogin: () => void }) {
@@ -13,8 +14,7 @@ export default function Register({ onLogin }: { onLogin: () => void }) {
     try {
       const data = await register({
         username: String(formData.get('username') ?? '').trim(),
-        email: String(formData.get('email') ?? '').trim(),
-        password: String(formData.get('password') ?? ''),
+        ...readCredentials(formData),
       });
 
       setFeedback({

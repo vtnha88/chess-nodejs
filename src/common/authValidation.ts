@@ -29,3 +29,11 @@ export function validateField(input: HTMLInputElement, registering: boolean) {
   }
   return ''
 }
+
+/** Collect all errors in DOM order so the form can focus the first invalid field. */
+export function validateForm(form: HTMLFormElement, registering: boolean) {
+  const inputs = Array.from(form.querySelectorAll('input'))
+  const messages = Object.fromEntries(inputs.map(input => [input.name, validateField(input, registering)]))
+  const invalid = inputs.find(input => messages[input.name])
+  return { messages, invalid }
+}

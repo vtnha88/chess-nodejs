@@ -1,5 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ClientMessage } from '../types/websocket';
+import { parseJson } from '../common/json'
+
+/** Log server responses without applying them to a local game. */
+function handleServerMessage(event: MessageEvent) {
+    const message = parseJson(event.data)
+    if (message === undefined) {
+        console.error('Invalid server message')
+        return
+    }
+    console.log('Message from server:', message)
+}
 
 /** Manage the game screen’s WebSocket connection and expose its status and typed send function. */
 export function useWebSocket() {
@@ -21,16 +32,7 @@ export function useWebSocket() {
             setConnected(true)
         }
 
-        // Log server messages for now without applying them to the local game.
-        socket.onmessage = (event) => {
-            try {
-                const message: unknown = JSON.parse(event.data)
-
-                console.log('Message from server:', message)
-            } catch {
-                console.error('Invalid server message')
-            }
-        }
+        socket.onmessage = handleServerMessage
 
         // Disable room controls when the connection closes.
         socket.onclose = () => {

@@ -1,7 +1,6 @@
-import { useState, type SubmitEventHandler } from 'react'
+import { useAuthForm } from '../../hooks/useAuthForm'
 import { ArrowRight, CircleCheck, Mail, UserRound } from 'lucide-react'
 import { Feedback } from './Feedback'
-import { validateField } from './validation'
 import LoadingIndicator from '../LoadingIndicator'
 import type { AuthFormProps } from "../../types/client";
 import { PasswordField } from './PasswordField';
@@ -11,37 +10,7 @@ export default function AuthForm({
   title, description, onEdit, options, registering = false,
   action, prompt, switchLabel, onSwitch, onSubmit,
 }: AuthFormProps) {
-  const [pending, setPending] = useState(false)
-  const [errors, setErrors] = useState<Record<string, string>>({})
-
-  /** Check a field on blur and update its feedback as the player edits it. */
-  function checkField(target: EventTarget, editing = false) {
-    if (!(target instanceof HTMLInputElement)) return
-    const message = validateField(target, registering)
-    if (editing && message && !(target.name in errors)) return
-    setErrors(previous => ({ ...previous, [target.name]: message }))
-  }
-
-  /** Prevent a page reload and pass the named form fields to the current screen’s submit handler. */
-  const onFormSubmit: SubmitEventHandler<HTMLFormElement> = async (event) => {
-    event.preventDefault();
-    const form = event.currentTarget
-    const inputs = Array.from(form.querySelectorAll('input'))
-    const messages = Object.fromEntries(inputs.map(input => [input.name, validateField(input, registering)]))
-    setErrors(messages)
-    const invalid = inputs.find(input => messages[input.name])
-    if (invalid) {
-      invalid.focus()
-      return
-    }
-    const formData = new FormData(form)
-    setPending(true)
-    try {
-      await onSubmit?.(formData)
-    } finally {
-      setPending(false)
-    }
-  }
+  const { errors, pending, checkField, onFormSubmit } = useAuthForm(registering, onSubmit)
 
   return (
     <form noValidate className="w-full max-w-[410px] leading-[normal]" onSubmit={onFormSubmit}

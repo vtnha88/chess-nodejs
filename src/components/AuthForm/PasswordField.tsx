@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { LockKeyhole } from 'lucide-react'
 import { Feedback } from './Feedback'
-import { minimumPasswordLength, passwordStrength } from './validation'
+import { minimumPasswordLength, passwordStrength } from '../../common/authValidation'
 
 const levels = [
   { label: 'Password strength', color: 'text-muted' },

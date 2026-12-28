@@ -1,3 +1,4 @@
+import { parseJson } from '../common/json'
 import type { Server } from 'node:http'
 import { WebSocket, WebSocketServer } from 'ws'
 import { isClientMessage, type ClientMessage, type ServerMessage } from '../types/websocket'
@@ -40,49 +41,27 @@ function handleMessage(
       break
 
     default:
-      sendMessage(socket, {
-        type: 'ERROR',
-        payload: {
-          message: 'Unknown message type',
-        },
-      })
+      sendError(socket, 'Unknown message type')
   }
+}
+
+/** Keep the error envelope consistent for all rejected messages. */
+function sendError(socket: WebSocket, message: string) {
+  sendMessage(socket, { type: 'ERROR', payload: { message } })
+}
+
+/** Reject malformed JSON and invalid message payloads before dispatch. */
+function handleIncomingMessage(socket: WebSocket, text: string) {
+  const message = parseJson(text)
+  if (message === undefined) return sendError(socket, 'Invalid JSON')
+  if (!isClientMessage(message)) return sendError(socket, 'Invalid message format')
+  handleMessage(socket, message)
 }
 
 /** Register handlers for one player connection and send a welcome message. */
 function handleConnection(socket: WebSocket) {
   console.log('A player connected')
-
-  // Reject malformed JSON and invalid message payloads before dispatching a request.
-  socket.on('message', (data) => {
-    let message: unknown
-
-    try {
-      message = JSON.parse(data.toString())
-    } catch {
-      sendMessage(socket, {
-        type: 'ERROR',
-        payload: {
-          message: 'Invalid JSON',
-        },
-      })
-
-      return
-    }
-
-    if (!isClientMessage(message)) {
-      sendMessage(socket, {
-        type: 'ERROR',
-        payload: {
-          message: 'Invalid message format',
-        },
-      })
-
-      return
-    }
-
-    handleMessage(socket, message)
-  })
+  socket.on('message', data => handleIncomingMessage(socket, data.toString()))
 
   // Log when this player disconnects.
   socket.on('close', () => {

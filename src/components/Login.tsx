@@ -2,6 +2,7 @@ import { useState } from 'react'
 import AuthForm from './AuthForm';
 import { Feedback } from './AuthForm/Feedback'
 import { login } from '../services/authService'
+import { readCredentials } from '../common/auth'
 
 /** Show the login form, sign-in errors, and a link to registration. */
 export default function Login({ onRegister }: { onRegister: () => void }) {
@@ -12,10 +13,7 @@ export default function Login({ onRegister }: { onRegister: () => void }) {
     try {
       setMessage('')
 
-      await login({
-        email: String(formData.get('email') ?? '').trim(),
-        password: String(formData.get('password') ?? ''),
-      })
+      await login(readCredentials(formData))
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : 'Login failed'

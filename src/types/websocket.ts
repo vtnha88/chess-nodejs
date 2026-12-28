@@ -1,62 +1,35 @@
-import type { Square, Color } from "chess.js";
+import type { Square, Color } from 'chess.js'
+import { isPromotion, type Promotion } from '../common/chess'
 
 /** Accept only board coordinates from a1 to h8, not arbitrary strings. */
 function isSquare(value: unknown): value is Square {
   return typeof value === 'string' && /^[a-h][1-8]$/.test(value)
 }
 
-/** Check the message type and required payload fields at runtime. This does not verify turn order or move legality. */
-export function isClientMessage(
-  value: unknown
-): value is ClientMessage {
-  if (
-    typeof value !== 'object' ||
-    value === null ||
-    !('type' in value)
-  ) {
-    return false
-  }
+/** Narrow an unknown payload before inspecting its properties. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
 
-  if (
-    value.type === 'CREATE_ROOM' ||
-    value.type === 'LEAVE_ROOM'
-  ) {
-    return true
-  }
+/** Validate the move format only; the chess engine decides legality. */
+function isMovePayload(payload: unknown) {
+  if (!isRecord(payload)) return false
+  if (!isSquare(payload.from) || !isSquare(payload.to)) return false
+  return !('promotion' in payload) || isPromotion(payload.promotion)
+}
 
-  if (
-    !('payload' in value) ||
-    typeof value.payload !== 'object' ||
-    value.payload === null
-  ) {
-    return false
-  }
-
-  const payload = value.payload
-
-  switch (value.type) {
+/** Check the payload required by each client message type. */
+export function isClientMessage(value: unknown): value is ClientMessage {
+  if (!isRecord(value)) return false
+  const { type, payload } = value
+  switch (type) {
+    case 'CREATE_ROOM':
+    case 'LEAVE_ROOM':
+      return true
     case 'JOIN_ROOM':
-      return (
-        'roomId' in payload &&
-        typeof payload.roomId === 'string' &&
-        payload.roomId.trim().length > 0
-      )
-
+      return isRecord(payload) && typeof payload.roomId === 'string' && payload.roomId.trim().length > 0
     case 'MAKE_MOVE':
-      return (
-        'from' in payload &&
-        'to' in payload &&
-        isSquare(payload.from) &&
-        isSquare(payload.to) &&
-        (
-          !('promotion' in payload) ||
-          (
-            typeof payload.promotion === 'string' &&
-            ['q', 'r', 'b', 'n'].includes(payload.promotion)
-          )
-        )
-      )
-
+      return isMovePayload(payload)
     default:
       return false
   }
@@ -75,7 +48,7 @@ export type ClientMessage =
     payload: {
       from: Square
       to: Square
-      promotion?: 'q' | 'r' | 'b' | 'n'
+      promotion?: Promotion
     }
   }
   | {

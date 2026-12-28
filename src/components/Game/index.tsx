@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Chess, type Square } from 'chess.js';
+import { useEffect, useRef, useState } from 'react';
+import { useLocalGame } from '../../hooks/useLocalGame'
 import { ArrowDownUp, Infinity as InfinityIcon, Plus, Users } from 'lucide-react';
 import { ChessBoard } from './ChessBoard';
 import { MoveHistory } from './MoveHistory';
@@ -7,52 +7,13 @@ import { Player } from './Player';
 
 /** Manage a local match and replay earlier positions without discarding later moves. */
 export default function Game({ hidden, name }: { hidden: boolean; name: string }) {
-    const [moves, setMoves] = useState<string[]>([])
-    const [ply, setPly] = useState(0)
+    const {
+        game, moves, history, ply, status, active, finished, reviewing,
+        selected, promotion, targets, play, review, reset, cancelPromotion,
+    } = useLocalGame()
     const dialog = useRef<HTMLDialogElement>(null)
     const [flipped, setFlipped] = useState(false)
     const [angled, setAngled] = useState(true)
-    const [selected, setSelected] = useState<Square | null>(null)
-    const [promotion, setPromotion] = useState<Square | null>(null)
-    // Replay only the first ply half-moves so reviewing a position keeps the rest of the game intact.
-    const game = useMemo(() => {
-        const position = new Chess()
-        for (const move of moves.slice(0, ply)) position.move(move)
-        return position
-    }, [moves, ply])
-    const reviewing = ply !== moves.length
-    const finished = game.isGameOver()
-    const targets = selected ? game.moves({ square: selected, verbose: true }) : []
-
-    /** Show the position after the given number of half-moves and clear any pending selection or promotion. */
-    function review(index: number) {
-        setSelected(null)
-        setPromotion(null)
-        setPly(index)
-    }
-
-    /** Select a piece or play a legal move. For promotion, wait for the player to choose a piece before recording the move. */
-    function play(square: Square, choice?: string) {
-        const target = targets.find(move => move.to === square)
-        if (!target) {
-            setSelected(game.get(square)?.color === game.turn() && square !== selected ? square : null)
-            return
-        }
-        if (target.promotion && !choice) {
-            setPromotion(square)
-            return
-        }
-        const move = targets.find(move => move.to === square && move.promotion === choice)
-        if (move) {
-            setMoves([...moves, move.san])
-            review(ply + 1)
-        }
-    }
-
-    const status = reviewing ? 'Reviewing moves' : game.isCheckmate() ? `${game.turn() === 'w' ? 'Black' : 'White'} wins by checkmate` : finished ? 'Draw' : game.inCheck() ? 'Check' : ''
-    const active = reviewing || finished ? null : game.turn()
-
-    const history = game.history({ verbose: true })
     const top = flipped ? 'w' : 'b'
     const bottom = flipped ? 'b' : 'w'
 
@@ -63,8 +24,7 @@ export default function Game({ hidden, name }: { hidden: boolean; name: string }
     /** Reset the board only after the players confirm the new game. */
     function restart() {
         dialog.current?.close()
-        setMoves([])
-        review(0)
+        reset()
         setFlipped(false)
     }
 
@@ -77,6 +37,7 @@ export default function Game({ hidden, name }: { hidden: boolean; name: string }
                     {/* Block moves during history review and after the game ends. */}
                     <ChessBoard
                         game={game}
+                        history={history}
                         angled={angled}
                         flipped={flipped}
                         selected={selected}
@@ -84,7 +45,7 @@ export default function Game({ hidden, name }: { hidden: boolean; name: string }
                         targets={targets}
                         disabled={reviewing || finished}
                         onPlay={play}
-                        onCancelPromotion={() => setPromotion(null)}
+                        onCancelPromotion={cancelPromotion}
                     />
                     <Player color={bottom} active={active === bottom} name={name} history={history} />
                 </section>
