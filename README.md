@@ -1,8 +1,8 @@
-# Gambit — Chess
+# Chess Nodejs
 
-Gambit is a browser-based chess app for two players sharing one device. The board opens with a sample game in progress. Select **New game** to start from the standard position, then take turns choosing a piece and its destination.
+Chess Nodejs is a browser-based chess app for two players sharing one device. Log in and choose **Play now** in the lobby to start from the standard position, then take turns choosing a piece and its destination.
 
-**Online play is not available yet.** The React client connects to a Node.js WebSocket server, but the server only validates and logs room and move requests. Two browser tabs do not share a game.
+**Online and AI play are not available yet.** In development, the lobby connects to a Node.js WebSocket server that only validates and logs room and move requests. Two browser tabs do not share a game.
 
 ## Quick start
 
@@ -46,14 +46,15 @@ In a second terminal, run:
 npm run dev
 ```
 
-Open [Gambit](http://localhost:5173). The header should show **Connected** when the WebSocket connection opens. This indicates a connection to the server, not a match with another player.
+Open [Chess Nodejs](http://localhost:5173). Sign up or log in to enter the lobby. Local chess works without the room server.
 
 ## Playing locally
 
 - **Move a piece:** Select it to see legal destinations, then select a destination. When a pawn reaches the last rank, choose a promotion piece.
 - **Review a game:** Select a move in **Move history** or use the navigation arrows. Select **Resume** to return to the latest position before playing another move.
 - **Flip the board:** Use the flip button to switch perspectives without changing whose turn it is.
-- **Start over:** Select **New game** to clear the move history. Games are held in memory, so refreshing the page restores the sample position.
+- **Return to the lobby:** Choose **Lobby**, then **Resume game** to continue. Refreshing the page or logging out discards the in-memory game.
+- **Start over:** Select **New game** and confirm to clear the move history.
 
 ## Development status
 
@@ -61,7 +62,7 @@ Open [Gambit](http://localhost:5173). The header should show **Connected** when 
 | --- | --- |
 | Local chess | `chess.js` validates moves in the browser and detects check, checkmate, and draws. |
 | Registration | **Log in → Sign up** submits an email, password, and username to Supabase Auth. Email confirmation depends on project settings. |
-| Login | The form is visible, but it does not yet call the sign-in service. |
+| Login | Supabase email and password authentication gates access to the lobby and board. |
 | WebSocket | The server sends `CONNECTED`, validates incoming messages, and returns `ERROR` for invalid JSON or message formats. |
 | Multiplayer | Room creation, player assignment, server-side move validation, and board synchronization are not implemented. |
 
@@ -69,11 +70,11 @@ Open [Gambit](http://localhost:5173). The header should show **Connected** when 
 
 With both servers running, open the browser console and watch the backend terminal:
 
-1. Refresh the page. The browser console should show a `CONNECTED` message.
-2. Select **Create Room**. The backend should log `Player wants to create a room`.
-3. Select **Join Room**. The backend should log `Join room: ROOM_001`. The button currently sends a fixed test ID.
+1. Log in and expand **Developer tools · Room tests** in the development lobby. The browser console should show a `CONNECTED` message.
+2. Select **Create room**. The backend should log `Player wants to create a room`.
+3. Select **Join ROOM_001**. The backend should log `Join room: ROOM_001`. The button currently sends a fixed test ID.
 
-If the header shows **Disconnected**, check that `VITE_WS_URL` uses the backend's `PORT` and ends in `/ws`. Restart Vite after editing `.env.local`. After restarting the backend, refresh the browser to reconnect.
+If the panel shows **Room server unavailable**, check that `VITE_WS_URL` uses the backend's `PORT` and ends in `/ws`. Restart Vite after editing `.env.local`. After restarting the backend, refresh the browser to reconnect.
 
 ## Project structure
 

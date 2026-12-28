@@ -1,27 +1,29 @@
+import type { Color, Move } from 'chess.js'
+import { Piece } from './Piece'
 
-import { Chess, type Color, type Square } from 'chess.js'
-import { ArrowDownUp, Cat, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Dog, History, Infinity as InfinityIcon, Plus, Users } from 'lucide-react'
+type PlayerProps = { color: Color; active: boolean; name: string; history: Move[] }
 
-/** Show the player assigned to this color and indicate when it is their turn. */
-export function Player({ color, active }: { color: Color; active: boolean }) {
-const players = { w: 'You', b: 'Opponent' }
+/** Show each player's side and captures at the currently displayed position. */
+export function Player({ color, active, name, history }: PlayerProps) {
   const white = color === 'w'
+  const captures = history.filter(move => move.color === color && move.captured)
   return (
     <div className="flex items-center gap-3 py-3">
-      {/* Tie each avatar to its piece color so it follows the player when the board flips. */}
-      <div className={`grid size-11 place-items-center rounded-xl ${white ? 'bg-mint' : 'bg-[#ffdfb9]'}`}>
-        {white ? <Cat size={28} /> : <Dog size={28} />}
+      <div className={`grid size-10 shrink-0 place-items-center rounded-xl ${active ? 'bg-mint' : 'bg-[#91aa9e]'}`}>
+        <Piece type="k" color={color} />
       </div>
-      <div>
-        <h2 className="font-bold">{players[color]}</h2>
-        <div className="flex items-center gap-1.5 text-xs text-muted">
-          <span className={`size-2.5 rounded-full border border-black/25 ${white ? 'bg-white' : 'bg-[#222e2c]'}`} />
+      <div className="min-w-0">
+        <h2 className="truncate font-bold">{white ? name : 'Player 2'}</h2>
+        <div className="flex items-center text-xs text-muted">
           {white ? 'White' : 'Black'}
+          {/* Captures follow their player when the board flips. */}
+          {captures.length > 0 && <span aria-label={`${captures.length} pieces captured`} className="ml-2 flex -space-x-2 rounded bg-[#91aa9e] px-1">
+            {captures.map(move => move.captured && <span key={move.before} className="w-4"><Piece color={white ? 'b' : 'w'} type={move.captured} /></span>)}
+          </span>}
         </div>
       </div>
-      {/* Hide the turn badge during review and after the game ends. */}
-      {active && <span className="ml-auto flex items-center gap-2 rounded-full bg-[#d8f5e8] px-3 py-1.5 text-sm font-semibold text-accent">
-        <span className="size-2 rounded-full bg-accent" />{white ? 'Your turn' : 'Opponent’s turn'}
+      {active && <span className="ml-auto flex shrink-0 items-center gap-2 rounded-full bg-mint/10 px-3 py-1.5 text-sm font-semibold text-mint">
+        <span className="size-2 rounded-full bg-mint" />{white ? 'Your turn' : 'Player 2’s turn'}
       </span>}
     </div>
   )

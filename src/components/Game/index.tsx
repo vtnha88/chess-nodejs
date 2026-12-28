@@ -1,19 +1,15 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess, type Square } from 'chess.js';
 import { ArrowDownUp, Infinity as InfinityIcon, Plus, Users } from 'lucide-react';
 import { ChessBoard } from './ChessBoard';
 import { MoveHistory } from './MoveHistory';
 import { Player } from './Player';
-import { useWebSocket } from '../../hooks/useWebSocket';
-import { logout } from '../../services/authService'
 
-const opening = ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'c3', 'Nf6', 'd4', 'exd4', 'cxd4', 'Bb6', 'O-O', 'd6']
-
-/** Manage the local chess position, move history, and player controls. Room requests do not sync moves yet. */
-export default function Game({ hidden, brand }: { hidden: boolean; brand: ReactNode }) {
-    const { connected, sendMessage } = useWebSocket()
-    const [moves, setMoves] = useState(opening)
-    const [ply, setPly] = useState(opening.length)
+/** Manage a local match and replay earlier positions without discarding later moves. */
+export default function Game({ hidden, name }: { hidden: boolean; name: string }) {
+    const [moves, setMoves] = useState<string[]>([])
+    const [ply, setPly] = useState(0)
+    const dialog = useRef<HTMLDialogElement>(null)
     const [flipped, setFlipped] = useState(false)
     const [selected, setSelected] = useState<Square | null>(null)
     const [promotion, setPromotion] = useState<Square | null>(null)
@@ -32,23 +28,6 @@ export default function Game({ hidden, brand }: { hidden: boolean; brand: ReactN
         setSelected(null)
         setPromotion(null)
         setPly(index)
-    }
-
-    /** Ask the server to create a room without changing the local game. */
-    function handleCreateRoom() {
-        sendMessage({
-            type: 'CREATE_ROOM',
-        })
-    }
-
-    /** Send a join request for the fixed test room until the lobby provides a room ID. */
-    function handleJoinRoom() {
-        sendMessage({
-            type: 'JOIN_ROOM',
-            payload: {
-                roomId: 'ROOM_001',
-            },
-        })
     }
 
     /** Select a piece or play a legal move. For promotion, wait for the player to choose a piece before recording the move. */
@@ -72,33 +51,28 @@ export default function Game({ hidden, brand }: { hidden: boolean; brand: ReactN
     const status = reviewing ? 'Reviewing moves' : game.isCheckmate() ? `${game.turn() === 'w' ? 'Black' : 'White'} wins by checkmate` : finished ? 'Draw' : game.inCheck() ? 'Check' : ''
     const active = reviewing || finished ? null : game.turn()
 
-    return (
-        <div hidden={hidden} className="min-h-svh bg-[#f5f8f6] text-[#14231f] antialiased">
-            <header className="flex h-16 items-center justify-between border-b border-black/8 bg-white px-[5%]">
-                {brand}
-                {/* The indicator shows the WebSocket connection, not whether an opponent has joined. */}
-                <div className='flex gap-3 p-5 items-center'>
-                    <span
-                        className={`size-2.5 rounded-full ${connected ? 'bg-green-500' : 'bg-red-500'
-                            }`}
-                    />
+    const history = game.history({ verbose: true })
+    const top = flipped ? 'w' : 'b'
+    const bottom = flipped ? 'b' : 'w'
 
-                    <span className="text-sm font-medium">
-                        {connected ? 'Connected' : 'Disconnected'}
-                    </span>
-                    <button
-                        type="button"
-                        onClick={() => logout().catch(console.error)}
-                        className="rounded-lg border border-control px-5 py-2 text-sm font-semibold hover:bg-mint"
-                    >
-                        Log out
-                    </button>
-                </div>
-            </header>
+    useEffect(() => {
+        if (finished && !hidden) dialog.current?.showModal()
+    }, [finished, hidden])
+
+    /** Reset the board only after the players confirm the new game. */
+    function restart() {
+        dialog.current?.close()
+        setMoves([])
+        review(0)
+        setFlipped(false)
+    }
+
+    return (
+        <div hidden={hidden}>
             <main className="mx-auto grid max-w-[680px] items-center justify-center gap-4 px-3 py-2 min-[900px]:max-w-none min-[900px]:grid-cols-[min(58vw,clamp(450px,100svh_-_240px,720px))_min(32vw,340px)] min-[900px]:gap-10 min-[900px]:py-4">
                 {/* Flipping the board swaps the player panels without changing whose turn it is. */}
                 <section aria-label="Chess game" className="min-w-0">
-                    <Player color={flipped ? 'w' : 'b'} active={active === (flipped ? 'w' : 'b')} />
+                    <Player color={top} active={active === top} name={name} history={history} />
                     {/* Block moves during history review and after the game ends. */}
                     <ChessBoard
                         game={game}
@@ -110,11 +84,11 @@ export default function Game({ hidden, brand }: { hidden: boolean; brand: ReactN
                         onPlay={play}
                         onCancelPromotion={() => setPromotion(null)}
                     />
-                    <Player color={flipped ? 'b' : 'w'} active={active === (flipped ? 'b' : 'w')} />
+                    <Player color={bottom} active={active === bottom} name={name} history={history} />
                 </section>
-                <aside className="mb-4 rounded-2xl border border-black/8 bg-white shadow-sm min-[900px]:mb-0">
-                    <div className="flex items-center gap-3 border-b border-black/8 p-5">
-                        <div className="grid size-11 place-items-center rounded-xl bg-mint text-accent"><Users /></div>
+                <aside className="mb-4 rounded-2xl border border-control bg-panel shadow-xl min-[900px]:mb-0">
+                    <div className="flex items-center gap-3 border-b border-control p-5">
+                        <div className="grid size-11 place-items-center rounded-xl bg-mint/10 text-mint"><Users /></div>
                         <div><h1 className="text-xl font-bold tracking-tight">Local game</h1><p className="flex items-center gap-1.5 text-sm text-muted"><InfinityIcon size={17} /> Untimed · 2 players</p></div>
                     </div>
                     {/* Review earlier positions without discarding later moves. */}
@@ -126,31 +100,25 @@ export default function Game({ hidden, brand }: { hidden: boolean; brand: ReactN
                         onReview={review}
                     />
                     {/* New game clears the local history; flipping only changes the viewing angle. */}
-                    <div className="flex gap-3 border-t border-black/8 p-5">
-                        <button className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#14231f] font-semibold text-white hover:bg-accent" onClick={() => { if (!moves.length || confirm('Start a new game and clear the current moves?')) { setMoves([]); review(0); setFlipped(false) } }}><Plus size={20} /> New game</button>
-                        <button title="Flip board" aria-label="Flip board" className="grid size-12 place-items-center rounded-xl border border-control hover:bg-mint" onClick={() => setFlipped(!flipped)}><ArrowDownUp size={20} /></button>
-                    </div>
-                    {/* These buttons send test room requests without changing the local board. */}
-                    <div className="flex gap-3 border-t border-black/8 p-5">
-                        <button
-                            type="button"
-                            disabled={!connected}
-                            onClick={handleCreateRoom}
-                            className="rounded-xl bg-accent px-5 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                            Create Room
+                    <div className="flex gap-3 border-t border-control p-5">
+                        <button className="primary flex-1" onClick={() => moves.length ? dialog.current?.showModal() : restart()}>
+                            <Plus size={20} /> New game
                         </button>
-                        <button
-                            type="button"
-                            disabled={!connected}
-                            onClick={handleJoinRoom}
-                            className="rounded-xl border border-control px-5 py-3 font-semibold disabled:opacity-50"
-                        >
-                            Join Room
+                        <button title="Flip board" aria-label="Flip board" className="grid size-13 place-items-center rounded-xl border border-control hover:bg-control" onClick={() => setFlipped(!flipped)}>
+                            <ArrowDownUp size={20} />
                         </button>
                     </div>
                 </aside>
             </main>
+            {/* Escape or the secondary action returns to the existing board. */}
+            <dialog ref={dialog} aria-labelledby="game-prompt" className="m-auto w-[min(90vw,390px)] rounded-2xl border border-control bg-card p-7 text-white backdrop:bg-black/65">
+                <h2 id="game-prompt" className="text-2xl font-bold">{finished ? status : 'Start a new game?'}</h2>
+                <p className="my-5 text-muted">A new game will clear this match’s move history.</p>
+                <div className="flex items-center justify-between gap-3">
+                    <button className="p-2 hover:text-mint" onClick={() => dialog.current?.close()}>{finished ? 'View board' : 'Cancel'}</button>
+                    <button className="primary" onClick={restart}>New game</button>
+                </div>
+            </dialog>
         </div>
     )
 }

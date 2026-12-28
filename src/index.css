@@ -3,23 +3,63 @@
 @theme {
   --font-sans: 'Helvetica Neue', Arial, sans-serif;
   --breakpoint-desktop: 781px;
-  --color-mint: #b9efda;
-  --color-accent: #087457;
-  --color-muted: #68706e;
-  --color-control: #cfd6d3;
+  --color-canvas: #101513;
+  --color-panel: #161d1a;
+  --color-card: #1c2521;
+  --color-mint: #80e5b7;
+  --color-accent: #a4f2ce;
+  --color-muted: #a2b3ab;
+  --color-control: #34443d;
 }
 
 @layer base {
+  body {
+    color-scheme: dark;
+    @apply bg-canvas text-[#f3f7f5] antialiased;
+  }
+
   button {
-    @apply cursor-pointer;
+    @apply cursor-pointer motion-safe:transition-colors disabled:cursor-not-allowed;
   }
 
   :focus-visible {
-    @apply outline-3 outline-offset-3 outline-[#159f7a];
+    @apply outline-2 outline-offset-3 outline-mint;
   }
 }
 
 @utility auth-input {
+  @apply motion-safe:transition-colors data-[valid=true]:border-mint/60 aria-invalid:bg-red-400/5;
+  @apply aria-invalid:border-red-400 aria-invalid:focus:border-red-400 aria-invalid:focus:ring-red-400/10;
   @apply h-13 w-full min-w-0 rounded-[10px] border border-control px-[15px] text-base font-normal desktop:text-[15px];
-  @apply placeholder:text-[#858d8b] focus:border-accent focus:ring-3 focus:ring-[#daf7ec] focus:outline-none;
+  @apply bg-panel pl-12 placeholder:text-[#82938b] focus:border-mint focus:ring-3 focus:ring-mint/10 focus:outline-none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .auth-feedback { animation: reveal-feedback 180ms ease-out; }
+}
+
+@keyframes reveal-feedback {
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@utility primary {
+  @apply flex h-13 items-center justify-center gap-2 rounded-[10px] bg-mint px-5 font-bold text-canvas enabled:hover:bg-accent disabled:opacity-60;
+}
+
+.poster {
+  background: linear-gradient(#0c201c, #174337 60%, #101513);
+}
+
+@media (width < 781px) {
+  .poster {
+    height: clamp(130px, 23svh, 200px);
+    background: linear-gradient(90deg, #0c201c 30%, #174337);
+  }
+  .poster img {
+    left: auto;
+    width: 65%;
+    height: 140%;
+    mask-image: linear-gradient(90deg, transparent, black 40%);
+  }
 }

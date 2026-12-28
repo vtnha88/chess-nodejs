@@ -32,7 +32,8 @@ export function ChessBoard({
         const light = (position + Math.floor(position / 8)) % 2 === 0
         const marked = square === last?.from || square === last?.to
         const legal = targets.some(move => move.to === square)
-        const background = selected === square ? 'bg-[#f8d771]' : marked ? light ? 'bg-[#e4ed9e]' : 'bg-[#b7d477]' : light ? 'bg-[#eff2df]' : 'bg-[#70a28b]'
+        const checked = piece?.type === 'k' && piece.color === game.turn() && game.inCheck()
+        const background = checked ? 'bg-red-400' : selected === square ? 'bg-[#e8d47a]' : marked ? light ? 'bg-[#e4ed9e]' : 'bg-[#b7d477]' : light ? 'bg-[#e9eddc]' : 'bg-[#709e87]'
         return (
             <button key={square} disabled={disabled || !!promotion} onClick={() => onPlay(square)}
                 aria-label={`${square}${piece ? ` ${piece.color === 'w' ? 'white' : 'black'} ${names[piece.type]}` : ''}`}
@@ -53,9 +54,9 @@ export function ChessBoard({
             {/* Pause board input until the player chooses a promotion piece or cancels. */}
             {promotion && (
                 <div className="absolute inset-0 flex flex-wrap items-center justify-center bg-black/40">
-                    <div className="rounded-xl bg-white p-3 text-center">
+                    <div className="rounded-xl border border-control bg-card p-3 text-center">
                         <p>Promote pawn</p>
-                        <div className="flex">
+                        <div className="my-3 flex rounded-lg bg-[#91aa9e]">
                             {promotionChoices.map(type => (
                                 <button key={type} aria-label={names[type]} className="size-14 hover:bg-mint"
                                     onClick={() => onPlay(promotion, type)}>

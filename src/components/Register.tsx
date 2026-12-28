@@ -1,13 +1,15 @@
 import AuthForm from './AuthForm'
+import { Feedback } from './AuthForm/Feedback'
 import { register } from "../services/authService";
 import { useState } from 'react';
 
-/** Add a username field and account creation feedback to the shared authentication form. */
+/** Submit registration details and show account creation feedback. */
 export default function Register({ onLogin }: { onLogin: () => void }) {
 
-  const [message, setMessage] = useState<string>('');
+  const [feedback, setFeedback] = useState<{ role: 'alert' | 'status'; text: string } | null>(null)
   /** Register the player and prompt them to check their email if Supabase did not return a session. */
   const handleRegister = async (formData: FormData) => {
+    setFeedback(null)
     try {
       const data = await register({
         username: String(formData.get('username') ?? '').trim(),
@@ -15,13 +17,14 @@ export default function Register({ onLogin }: { onLogin: () => void }) {
         password: String(formData.get('password') ?? ''),
       });
 
-      setMessage(
-        data.session
+      setFeedback({
+        role: 'status',
+        text: data.session
           ? 'Registration successful!'
-          : 'Check your email to confirm your account.'
-      )
+          : 'Check your email for a confirmation link. If you already have an account, log in instead.',
+      })
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Registration failed')
+      setFeedback({ role: 'alert', text: error instanceof Error ? error.message : 'Registration failed' })
     }
   }
 
@@ -29,14 +32,9 @@ export default function Register({ onLogin }: { onLogin: () => void }) {
     <AuthForm
       registering
       title="Create an account"
-      description="Join Gambit to start playing chess."
-      usernameField={
-        <label className="mb-5 grid gap-[9px] text-[14px] font-semibold">Username
-          {/* The field name must match the key read by handleRegister. */}
-          <input name="username" className="auth-input" autoComplete="username" placeholder="Choose a username" />
-        </label>
-      }
-      options={message && <p role="status" className="mb-4 text-sm">{message}</p>}
+      description="Join Chess Nodejs to start playing chess."
+      onEdit={() => setFeedback(null)}
+      options={feedback && <Feedback message={feedback.text} success={feedback.role === 'status'} />}
       action="Create account"
       prompt="Already have an account?"
       switchLabel="Log in"

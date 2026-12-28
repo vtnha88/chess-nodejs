@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 export type AuthFormProps = {
   title: string;
   description: string;
-  usernameField?: ReactNode;
+  onEdit: () => void;
   options?: ReactNode;
   registering?: boolean;
   action: string;

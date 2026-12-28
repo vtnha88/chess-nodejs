@@ -15,6 +15,9 @@ export const register = async ({
     },
   })
 
+  if (error?.code === 'user_already_exists' || error?.code === 'email_exists') {
+    throw new Error('This email is already registered. Please log in instead.')
+  }
   if (error) throw error
 
   return data

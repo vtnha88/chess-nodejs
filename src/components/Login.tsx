@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import AuthForm from './AuthForm';
+import { Feedback } from './AuthForm/Feedback'
 import { login } from '../services/authService'
 
 /** Show the login form, sign-in errors, and a link to registration. */
@@ -24,23 +25,14 @@ export default function Login({ onRegister }: { onRegister: () => void }) {
   return (
     <AuthForm
       title="Welcome back"
-      description="Log in to your Gambit account."
+      description="Log in to your Chess Nodejs account."
       action="Log in"
       prompt="Don’t have an account?"
       switchLabel="Sign up"
       onSwitch={onRegister}
+      onEdit={() => setMessage('')}
       onSubmit={handleLogin}
-      options={
-        <>
-          {/* Announce sign-in errors without navigating away from the form. */}
-
-          {message && (
-            <p role="alert" className="mb-4 text-sm text-red-500">
-              {message}
-            </p>
-          )}
-        </>
-      }
+      options={message && <Feedback message={message} />}
     />
   )
 }

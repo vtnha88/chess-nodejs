@@ -36,17 +36,17 @@ export function MoveHistory({ moves, ply, hidden, status, onReview }: MoveHistor
                 {!moves.length && <p className="text-muted">White moves first. Select a piece to begin.</p>}
                 {/* Pair White and Black moves by turn, allowing the last row to contain only White’s move. */}
                 {Array.from({ length: Math.ceil(moves.length / 2) }, (_, row) => (
-                    <div key={row} className="grid grid-cols-[40px_1fr_1fr] items-center rounded-md px-2 py-1 odd:bg-[#f5f8f6]">
+                    <div key={row} className="grid grid-cols-[40px_1fr_1fr] items-center rounded-md px-2 py-1 odd:bg-card">
                         <span className="text-muted">{row + 1}.</span>
                         {moves.slice(row * 2, row * 2 + 2).map((move, column) => {
                             // Each row holds two half-moves. Position zero is the starting board.
                             const index = row * 2 + column + 1
-                            return <button key={index} aria-current={index === ply ? 'step' : undefined} onClick={() => onReview(index)} className={`rounded-md px-2 py-1 text-left font-semibold hover:bg-mint ${index === ply ? 'bg-mint text-accent' : ''}`}>{move}</button>
+                            return <button key={index} aria-current={index === ply ? 'step' : undefined} onClick={() => onReview(index)} className={`rounded-md px-2 py-1 text-left font-semibold hover:bg-mint/20 ${index === ply ? 'bg-mint/15 text-mint' : ''}`}>{move}</button>
                         })}
                     </div>
                 ))}
             </div>
-            <div className="mt-4 flex justify-between rounded-xl bg-[#f2f5f3] p-1">
+            <div className="mt-4 flex justify-between rounded-xl bg-canvas p-1">
                 {/* Disable navigation to the current position or beyond either end of the history. */}
                 {controls.map(({ label, icon: Icon, index }) => (
                     <button
@@ -55,7 +55,7 @@ export function MoveHistory({ moves, ply, hidden, status, onReview }: MoveHistor
                         aria-label={label}
                         disabled={index < 0 || index > moves.length || index === ply}
                         onClick={() => onReview(index)}
-                        className="grid h-9 flex-1 place-items-center rounded-lg enabled:hover:bg-white disabled:cursor-default disabled:opacity-30"
+                        className="grid h-9 flex-1 place-items-center rounded-lg enabled:hover:bg-control disabled:cursor-default disabled:opacity-30"
                     >
                         <Icon size={20} />
                     </button>
