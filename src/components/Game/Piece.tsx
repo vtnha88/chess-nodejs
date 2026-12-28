@@ -22,9 +22,11 @@ const details = {
   q: 'M13 35h22M14 30h20', k: 'M13 35h22M14 29h20M24 26l-5-8m5 8 5-8',
 }
 
+/** Draw the SVG shape for a chess piece using the fill and detail colors for its side. */
 export function Piece({ type, color }: { type: PieceSymbol; color: Color }) {
   return (
     <svg viewBox="0 0 48 48" aria-hidden="true" className="w-[85%] drop-shadow-[0_2px_0_#14231f20]" fill={color === 'w' ? '#fffdf6' : '#222e2c'} stroke="#14201e" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round">
+      {/* Draw the silhouette first, then overlay contrasting details for the selected piece. */}
       {shapes[type]}
       <path d={details[type]} fill="none" stroke={color === 'w' ? '#14201e' : '#dde8e4'} strokeWidth="1.6" />
     </svg>

@@ -2,9 +2,11 @@ import AuthForm from './AuthForm'
 import { register } from "../services/authService";
 import { useState } from 'react';
 
+/** Add a username field and account creation feedback to the shared authentication form. */
 export default function Register({ onLogin }: { onLogin: () => void }) {
 
   const [message, setMessage] = useState<string>('');
+  /** Register the player and prompt them to check their email if Supabase did not return a session. */
   const handleRegister = async (formData: FormData) => {
     try {
       const data = await register({
@@ -30,6 +32,7 @@ export default function Register({ onLogin }: { onLogin: () => void }) {
       description="Join Gambit to start playing chess."
       usernameField={
         <label className="mb-5 grid gap-[9px] text-[14px] font-semibold">Username
+          {/* The field name must match the key read by handleRegister. */}
           <input name="username" className="auth-input" autoComplete="username" placeholder="Choose a username" />
         </label>
       }

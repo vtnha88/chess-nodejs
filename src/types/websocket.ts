@@ -1,9 +1,11 @@
 import type { Square, Color } from "chess.js";
 
+/** Accept only board coordinates from a1 to h8, not arbitrary strings. */
 function isSquare(value: unknown): value is Square {
   return typeof value === 'string' && /^[a-h][1-8]$/.test(value)
 }
 
+/** Check the message type and required payload fields at runtime. This does not verify turn order or move legality. */
 export function isClientMessage(
   value: unknown
 ): value is ClientMessage {

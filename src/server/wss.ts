@@ -2,18 +2,21 @@ import type { Server } from 'node:http'
 import { WebSocket, WebSocketServer } from 'ws'
 import { isClientMessage, type ClientMessage, type ServerMessage } from '../types/websocket'
 
+/** Accept WebSocket connections at /ws on the same HTTP server that serves Express routes. */
 export function attachWebSocketServer(server: Server) {
   const wss = new WebSocketServer({ server, path: '/ws' })
   wss.on('connection', handleConnection)
   return wss
 }
 
+/** Serialize a server message and send it only if the recipient’s socket is still open. */
 function sendMessage(socket: WebSocket, message: ServerMessage) {
   if (socket.readyState === WebSocket.OPEN) {
     socket.send(JSON.stringify(message))
   }
 }
 
+/** Dispatch validated requests by type. Room and move handlers currently log requests without changing game state. */
 function handleMessage(
   socket: WebSocket,
   message: ClientMessage
@@ -46,9 +49,11 @@ function handleMessage(
   }
 }
 
+/** Register handlers for one player connection and send a welcome message. */
 function handleConnection(socket: WebSocket) {
   console.log('A player connected')
 
+  // Reject malformed JSON and invalid message payloads before dispatching a request.
   socket.on('message', (data) => {
     let message: unknown
 
@@ -79,10 +84,12 @@ function handleConnection(socket: WebSocket) {
     handleMessage(socket, message)
   })
 
+  // Log when this player disconnects.
   socket.on('close', () => {
     console.log('A player disconnected')
   })
 
+  // Report errors for this connection separately from invalid client messages.
   socket.on('error', (error) => {
     console.error('WebSocket error:', error)
   })

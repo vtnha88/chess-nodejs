@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+/** Let the player reveal or hide the password and tell password managers whether it is new or existing. */
 export function PasswordField({ registering }: { registering: boolean }) {
   const [visible, setVisible] = useState(false)
   return (
@@ -9,6 +10,7 @@ export function PasswordField({ registering }: { registering: boolean }) {
         <input name="password" className="auth-input pr-[50px]" id="password" type={visible ? 'text' : 'password'}
           autoComplete={registering ? 'new-password' : 'current-password'}
           placeholder={registering ? 'Create a password' : 'Enter your password'} />
+        {/* Toggle visibility without submitting the form or clearing the password. */}
         <button className="absolute inset-y-0 right-0 grid w-[50px] place-items-center text-muted"
           type="button" aria-label={visible ? 'Hide password' : 'Show password'}
           onClick={() => setVisible(!visible)}>

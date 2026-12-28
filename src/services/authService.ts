@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase'
 import type { RegisterFormData, LoginFormData } from '../types/client'
 
+/** Create a Supabase account with the username stored in user metadata. Email confirmation may delay sign-in. */
 export const register = async ({
   email,
   password,
@@ -19,6 +20,7 @@ export const register = async ({
   return data
 }
 
+/** Sign in with email and password and forward any Supabase error to the login form. */
 export const login = async ({
   email,
   password,
@@ -33,6 +35,7 @@ export const login = async ({
   return data
 }
 
+/** Sign out through Supabase so session listeners can return the player to the authentication screen. */
 export const logout = async () => {
   const { error } = await supabase.auth.signOut()
 

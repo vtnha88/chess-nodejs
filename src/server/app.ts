@@ -9,6 +9,7 @@ app.use(cors({
 }))
 app.use(express.json())
 
+// Report that Express is responding without checking Supabase or WebSocket connectivity.
 app.get('/api/health', (_req, res) => {
   res.json({
     success: true,
