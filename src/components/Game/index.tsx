@@ -11,6 +11,7 @@ export default function Game({ hidden, name }: { hidden: boolean; name: string }
     const [ply, setPly] = useState(0)
     const dialog = useRef<HTMLDialogElement>(null)
     const [flipped, setFlipped] = useState(false)
+    const [angled, setAngled] = useState(true)
     const [selected, setSelected] = useState<Square | null>(null)
     const [promotion, setPromotion] = useState<Square | null>(null)
     // Replay only the first ply half-moves so reviewing a position keeps the rest of the game intact.
@@ -69,13 +70,14 @@ export default function Game({ hidden, name }: { hidden: boolean; name: string }
 
     return (
         <div hidden={hidden}>
-            <main className="mx-auto grid max-w-[680px] items-center justify-center gap-4 px-3 py-2 min-[900px]:max-w-none min-[900px]:grid-cols-[min(58vw,clamp(450px,100svh_-_240px,720px))_min(32vw,340px)] min-[900px]:gap-10 min-[900px]:py-4">
+            <main className="mx-auto grid max-w-[680px] grid-cols-1 items-center justify-center gap-4 px-3 py-2 min-[900px]:max-w-none min-[900px]:grid-cols-[min(58vw,clamp(450px,100svh_-_240px,720px))_min(32vw,340px)] min-[900px]:gap-10 min-[900px]:py-4">
                 {/* Flipping the board swaps the player panels without changing whose turn it is. */}
                 <section aria-label="Chess game" className="min-w-0">
                     <Player color={top} active={active === top} name={name} history={history} />
                     {/* Block moves during history review and after the game ends. */}
                     <ChessBoard
                         game={game}
+                        angled={angled}
                         flipped={flipped}
                         selected={selected}
                         promotion={promotion}
@@ -87,9 +89,17 @@ export default function Game({ hidden, name }: { hidden: boolean; name: string }
                     <Player color={bottom} active={active === bottom} name={name} history={history} />
                 </section>
                 <aside className="mb-4 rounded-2xl border border-control bg-panel shadow-xl min-[900px]:mb-0">
-                    <div className="flex items-center gap-3 border-b border-control p-5">
-                        <div className="grid size-11 place-items-center rounded-xl bg-mint/10 text-mint"><Users /></div>
+                    <div className="flex flex-wrap items-center gap-3 border-b border-control p-4">
+                        <div className="hidden size-10 place-items-center rounded-xl bg-mint/10 text-mint min-[1100px]:grid"><Users /></div>
                         <div><h1 className="text-xl font-bold tracking-tight">Local game</h1><p className="flex items-center gap-1.5 text-sm text-muted"><InfinityIcon size={17} /> Untimed · 2 players</p></div>
+                        <div role="group" aria-label="Board view" className="ml-auto flex rounded-xl bg-canvas p-1">
+                            {['2D', '2.5D'].map(view => (
+                                <button key={view} aria-pressed={angled === (view === '2.5D')} onClick={() => setAngled(view === '2.5D')}
+                                    className="rounded-lg px-2.5 py-2 text-sm font-semibold text-muted aria-pressed:bg-mint aria-pressed:text-canvas">
+                                    {view}
+                                </button>
+                            ))}
+                        </div>
                     </div>
                     {/* Review earlier positions without discarding later moves. */}
                     <MoveHistory
